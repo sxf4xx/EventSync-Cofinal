@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <!-- Teacher Profile Sidebar -->
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    <div class="avatar-upload mb-3">
+                        <div class="avatar-preview">
+                            <div id="imagePreview" 
+                                 style="background-image: url('{{ url_for('static', filename=current_user.avatar) }}');
+                                        width: 150px; 
+                                        height: 150px; 
+                                        background-size: cover;
+                                        background-position: center;
+                                        border-radius: 50%;
+                                        margin: 0 auto;
+                                        border: 3px solid var(--accent-blue);">
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="document.getElementById('avatar').click()">
+                                <i class="bi bi-camera"></i> Change Photo
+                            </button>
+                            <input type="file" id="avatar" name="avatar" class="d-none" accept="image/*">
+                        </div>
+                    </div>
+                    <h4>{{ current_user.username }}</h4>
+                    <p class="text-muted">
+                        <i class="bi bi-mortarboard"></i> Teacher at {{ current_user.school.name }}
+                    </p>
+                    {% if current_user.contact_phone %}
+                        <p><i class="bi bi-telephone"></i> {{ current_user.contact_phone }}</p>
+                    {% endif %}
+                    {% if current_user.office_hours %}
+                        <p><i class="bi bi-clock"></i> {{ current_user.office_hours }}</p>
+                    {% endif %}
+                    {% if current_user.website_url %}
+                        <p>
+                            <a href="{{ current_user.website_url }}" target="_blank" class="text-decoration-none">
+                                <i class="bi bi-globe"></i> Website
+                            </a>
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs card-header-tabs" id="teacherTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#profile" type="button" role="tab" 
+                                    aria-controls="profile" aria-selected="true">
+                                <i class="bi bi-person"></i> Profile
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="home-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#home" type="button" role="tab" 
+                                    aria-controls="home" aria-selected="false">
+                                <i class="bi bi-house"></i> Home Page
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="calendar-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#calendar" type="button" role="tab" 
+                                    aria-controls="calendar" aria-selected="false">
+                                <i class="bi bi-calendar"></i> Calendar
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body">
+                    <div class="tab-content" id="teacherTabsContent">
+                        <!-- Profile Tab -->
+                        <div class="tab-pane fade show active" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+                            <h4 class="mb-4">Edit Profile</h4>
+                            <form method="POST" action="{{ url_for('main.teacher_settings') }}" enctype="multipart/form-data">
+                                {{ form.hidden_tag() }}
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            {{ form.contact_phone.label(class="form-label") }}
+                                            {{ form.contact_phone(class="form-control") }}
+                                            {% for error in form.contact_phone.errors %}
+                                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            {{ form.office_hours.label(class="form-label") }}
+                                            {{ form.office_hours(class="form-control", placeholder="e.g., Mon-Wed 2-4pm, Fri 10am-12pm") }}
+                                            {% for error in form.office_hours.errors %}
+                                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    {{ form.bio.label(class="form-label") }}
+                                    {{ form.bio(class="form-control", rows=4, placeholder="Tell us about yourself...") }}
+                                    {% for error in form.bio.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    {{ form.website_url.label(class="form-label") }}
+                                    {{ form.website_url(class="form-control", placeholder="https://yourwebsite.com") }}
+                                    {% for error in form.website_url.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    {{ form.submit(class="btn btn-primary") }}
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Home Page Tab -->
+                        <div class="tab-pane fade" id="home" role="tabpanel" aria-labelledby="home-tab">
+                            <h4 class="mb-4">Customize Home Page</h4>
+                            <p>Coming soon! You'll be able to customize your home page content here.</p>
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> 
+                                This feature is under development. You'll be able to customize your home page content, 
+                                add announcements, and more in the next update.
+                            </div>
+                        </div>
+                        
+                        <!-- Calendar Tab -->
+                        <div class="tab-pane fade" id="calendar" role="tabpanel" aria-labelledby="calendar-tab">
+                            <h4 class="mb-4">Calendar Settings</h4>
+                            <p>Embed your Google Calendar or other calendar service below.</p>
+                            
+                            <form method="POST" action="{{ url_for('main.teacher_settings') }}">
+                                {{ form.hidden_tag() }}
+                                
+                                <div class="form-group mb-3">
+                                    {{ form.calendar_embed_code.label(class="form-label") }}
+                                    {{ form.calendar_embed_code(
+                                        class="form-control font-monospace", 
+                                        rows=6,
+                                        placeholder='<iframe src="https://calendar.google.com/calendar/embed?src=..." style="border: 0" width="800" height="600" frameborder="0" scrolling="no"></iframe>'
+                                    ) }}
+                                    {% for error in form.calendar_embed_code.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                    <div class="form-text">
+                                        <a href="https://support.google.com/calendar/answer/41207?hl=en" target="_blank">
+                                            How to get your Google Calendar embed code
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <button type="button" class="btn btn-outline-secondary me-2" 
+                                            onclick="previewCalendar()">
+                                        <i class="bi bi-eye"></i> Preview
+                                    </button>
+                                    {{ form.submit(class="btn btn-primary") }}
+                                </div>
+                            </form>
+                            
+                            <div class="mt-4" id="calendarPreview">
+                                {% if current_user.calendar_embed_code %}
+                                    {{ current_user.calendar_embed_code | safe }}
+                                {% else %}
+                                    <div class="alert alert-warning">
+                                        <i class="bi bi-calendar-x"></i>
+                                        No calendar embedded yet. Add your calendar embed code above.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Handle avatar upload
+    document.getElementById('avatar').addEventListener('change', function(e) {
+        const file = this.files[0];
+        if (file) {
+            const formData = new FormData();
+            formData.append('avatar', file);
+            
+            fetch('{{ url_for("main.upload_avatar") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the preview image
+                    document.getElementById('imagePreview').style.backgroundImage = `url('${data.filePath}')`;
+                    showAlert('Profile picture updated successfully!', 'success');
+                } else {
+                    showAlert(data.message || 'Error uploading image', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('An error occurred while uploading the image', 'danger');
+            });
+        }
+    });
+    
+    // Preview calendar
+    function previewCalendar() {
+        const embedCode = document.querySelector('textarea[name="calendar_embed_code"]').value;
+        const previewDiv = document.getElementById('calendarPreview');
+        
+        if (embedCode) {
+            previewDiv.innerHTML = embedCode;
+        } else {
+            previewDiv.innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="bi bi-calendar-x"></i>
+                    No calendar code to preview. Please enter your calendar embed code above.
+                </div>`;
+        }
+    }
+    
+    // Utility function to show alerts
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+        alertDiv.role = 'alert';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}

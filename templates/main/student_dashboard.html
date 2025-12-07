@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Student Dashboard</h1>
+        <p class="lead mb-0">Browse events from different schools</p>
+    </div>
+    <form method="get" class="d-inline">
+        <div class="input-group">
+            <select name="school_id" class="form-select" onchange="this.form.submit()">
+                <option value="">All Schools</option>
+                {% for school in all_schools %}
+                    <option value="{{ school.id }}" {% if selected_school_id == school.id %}selected{% endif %}>
+                        {{ school.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Upcoming Events</h5>
+        <div class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Showing events from all schools
+        </div>
+    </div>
+    <div class="card-body">
+        {% if events %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Event</th>
+                            <th>School</th>
+                            <th>Date & Time</th>
+                            <th>Location</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if event.image_url %}
+                                        <div class="flex-shrink-0 me-3">
+                                            <img src="{{ event.image_url }}" alt="{{ event.title }}" class="rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                                        </div>
+                                        {% endif %}
+                                        <div>
+                                            <h6 class="mb-0">
+                                                <a href="{{ url_for('main.view_event', event_id=event.id) }}" class="text-decoration-none">
+                                                    {{ event.title }}
+                                                </a>
+                                            </h6>
+                                            <small class="text-muted">{{ event.category or 'General' }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">
+                                        {{ event.school.name }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-medium">{{ event.date.strftime('%b %d, %Y') }}</span>
+                                        <small class="text-muted">{{ event.date.strftime('%I:%M %p') }}</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if event.location %}
+                                        <small class="d-block"><i class="bi bi-geo-alt me-1"></i> {{ event.location }}</small>
+                                    {% else %}
+                                        <small class="text-muted">Online</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('main.view_event', event_id=event.id) }}" 
+                                           class="btn btn-outline-primary"
+                                           title="View details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if event.registration_link %}
+                                        <a href="{{ event.registration_link }}" 
+                                           target="_blank" 
+                                           class="btn btn-primary"
+                                           title="Register">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div class="mb-3">
+                    <i class="bi bi-calendar-x" style="font-size: 3rem; color: #6c757d;"></i>
+                </div>
+                <h5>No Upcoming Events</h5>
+                <p class="text-muted">There are currently no upcoming events. Please check back later.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

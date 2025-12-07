@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+            <div class="card border-0 shadow-lg rounded-3 overflow-hidden">
+                <div class="row g-0">
+                    <!-- Left Side - Login Form -->
+                    <div class="col-lg-6 p-5">
+                        <div class="text-center mb-5">
+                            <h1 class="h3 fw-bold mb-3" style="color: var(--accent-blue);">Welcome Back</h1>
+                            <p class="text-muted">Sign in to access your account</p>
+                        </div>
+                        
+                        <form method="POST" action="" class="needs-validation" novalidate>
+                            {{ form.hidden_tag() }}
+                            
+                            <div class="mb-4">
+                                <div class="form-floating">
+                                    {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), 
+                                        id="username", placeholder="username or email") }}
+                                    <label for="username" class="text-muted">Username or Email</label>
+                                    {% for error in form.username.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <div class="form-floating">
+                                    {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), 
+                                        id="password", placeholder="Password") }}
+                                    <label for="password" class="text-muted">Password</label>
+                                    {% for error in form.password.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div class="form-check">
+                                    {{ form.remember_me(class="form-check-input", id="remember_me") }}
+                                    <label class="form-check-label text-muted small" for="remember_me">
+                                        Remember me
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid">
+                                {{ form.submit(class="btn btn-lg", style="background-color: var(--accent-blue); color: #0a192f; border: none;") }}
+                            </div>
+                            
+                            <div class="text-center mt-4">
+                                <p class="mb-0 text-muted small">Don't have an account? 
+                                    <a href="{{ url_for('auth.register') }}" style="color: var(--accent-blue); text-decoration: none;">
+                                        Create one
+                                    </a>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Right Side - Demo Login -->
+                    <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-center p-5" style="background: linear-gradient(135deg, #0a192f 0%, #112240 100%);">
+                        <h3 class="h5 mb-4 text-center" style="color: var(--accent-blue);">Try Demo Accounts</h3>
+                        
+                        <form method="POST" action="{{ url_for('auth.demo_login', role='admin') }}" class="mb-3">
+                            <button type="submit" class="btn btn-outline-light w-100 mb-3">
+                                <i class="bi bi-person-gear me-2"></i>Login as Admin
+                            </button>
+                        </form>
+                        
+                        <form method="POST" action="{{ url_for('auth.demo_login', role='teacher') }}" class="mb-3">
+                            <button type="submit" class="btn btn-outline-light w-100 mb-3">
+                                <i class="bi bi-person-video3 me-2"></i>Login as Teacher
+                            </button>
+                        </form>
+                        
+                        <form method="POST" action="{{ url_for('auth.demo_login', role='student') }}">
+                            <button type="submit" class="btn btn-outline-light w-100">
+                                <i class="bi bi-person-video me-2"></i>Login as Student
+                            </button>
+                        </form>
+                        
+                        <div class="mt-4 pt-3 border-top border-secondary text-center">
+                            <p class="small text-muted mb-2">Demo accounts have limited functionality</p>
+                            <a href="#" class="small text-decoration-none" style="color: var(--accent-blue);">
+                                Learn more about roles
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control {
+        background-color: var(--input-bg) !important;
+        color: var(--input-text) !important;
+        border-color: var(--border-color);
+    }
+    
+    .form-control:focus {
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 0.25rem rgba(100, 255, 218, 0.25);
+    }
+    
+    .form-floating > label {
+        color: var(--text-secondary);
+    }
+    
+    .form-control:focus ~ label,
+    .form-control:not(:placeholder-shown) ~ label {
+        color: var(--accent-blue);
+    }
+    
+    .btn-outline-light {
+        border-color: rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+    
+    .btn-outline-light:hover {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        color: var(--accent-blue) !important;
+        border-color: var(--accent-blue);
+    }
+    
+    .card {
+        border: 1px solid var(--border-color);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,633 @@
+{% extends "teacher/base_teacher.html" %}
+
+{% block page_title %}Event Calendar{% endblock %}
+
+{% block page_actions %}
+    <div class="btn-group me-2">
+        <button id="calendarView" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-calendar3"></i> Month
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#" data-view="dayGridDay">Day</a></li>
+            <li><a class="dropdown-item" href="#" data-view="timeGridWeek">Week</a></li>
+            <li><a class="dropdown-item active" href="#" data-view="dayGridMonth">Month</a></li>
+            <li><a class="dropdown-item" href="#" data-view="listMonth">List</a></li>
+        </ul>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createEventModal">
+        <i class="bi bi-plus-circle"></i> Add Event
+    </button>
+{% endblock %}
+
+{% block teacher_content %}
+<div class="card">
+    <div class="card-body p-0">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Event Details Modal -->
+<div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Event Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="eventDetailsContent">
+                <!-- Event details will be loaded here via JavaScript -->
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" class="btn btn-primary" id="editEventBtn">
+                    <i class="bi bi-pencil"></i> Edit
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Event Modal -->
+<div class="modal fade" id="eventFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventFormTitle">Create New Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="eventForm" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" id="eventId" name="event_id">
+                    
+                    <ul class="nav nav-tabs mb-4" id="eventTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab">
+                                <i class="bi bi-card-text"></i> Details
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">
+                                <i class="bi bi-calendar3"></i> Schedule
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" type="button" role="tab">
+                                <i class="bi bi-image"></i> Media
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="registration-tab" data-bs-toggle="tab" data-bs-target="#registration" type="button" role="tab">
+                                <i class="bi bi-people"></i> Registration
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="eventTabContent">
+                        <!-- Details Tab -->
+                        <div class="tab-pane fade show active" id="details" role="tabpanel">
+                            <div class="mb-3">
+                                <label for="eventTitle" class="form-label">Event Title *</label>
+                                <input type="text" class="form-control" id="eventTitle" name="title" required>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventCategory" class="form-label">Category</label>
+                                        <select class="form-select" id="eventCategory" name="category">
+                                            <option value="">Select a category</option>
+                                            <option value="meeting">Meeting</option>
+                                            <option value="workshop">Workshop</option>
+                                            <option value="conference">Conference</option>
+                                            <option value="social">Social</option>
+                                            <option value="sports">Sports</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventLocation" class="form-label">Location</label>
+                                        <input type="text" class="form-control" id="eventLocation" name="location">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="eventDescription" class="form-label">Description</label>
+                                <textarea class="form-control" id="eventDescription" name="description" rows="4"></textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Schedule Tab -->
+                        <div class="tab-pane fade" id="schedule" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventStartDate" class="form-label">Start Date *</label>
+                                        <input type="date" class="form-control" id="eventStartDate" name="start_date" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventStartTime" class="form-label">Start Time *</label>
+                                        <input type="time" class="form-control" id="eventStartTime" name="start_time" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventEndDate" class="form-label">End Date *</label>
+                                        <input type="date" class="form-control" id="eventEndDate" name="end_date" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="eventEndTime" class="form-label">End Time *</label>
+                                        <input type="time" class="form-control" id="eventEndTime" name="end_time" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="allDayEvent" name="all_day">
+                                <label class="form-check-label" for="allDayEvent">All-day event</label>
+                            </div>
+                            <div id="recurrenceOptions" class="border p-3 rounded mb-3" style="display: none;">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="recurringEvent" name="is_recurring">
+                                    <label class="form-check-label" for="recurringEvent">This is a recurring event</label>
+                                </div>
+                                <div id="recurrenceSettings" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Repeat</label>
+                                            <select class="form-select" name="repeat_frequency">
+                                                <option value="daily">Daily</option>
+                                                <option value="weekly" selected>Weekly</option>
+                                                <option value="monthly">Monthly</option>
+                                                <option value="yearly">Yearly</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Ends</label>
+                                            <div class="input-group">
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input" type="radio" name="repeat_ends" id="repeatNever" value="never" checked>
+                                                    <label class="form-check-label" for="repeatNever">Never</label>
+                                                </div>
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input" type="radio" name="repeat_ends" id="repeatUntil" value="until">
+                                                    <label class="form-check-label" for="repeatUntil">Until</label>
+                                                </div>
+                                                <input type="date" class="form-control" name="repeat_until_date" disabled>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Media Tab -->
+                        <div class="tab-pane fade" id="media" role="tabpanel">
+                            <div class="mb-3">
+                                <label for="eventImage" class="form-label">Event Image</label>
+                                <input class="form-control" type="file" id="eventImage" name="image" accept="image/*">
+                                <div class="form-text">Recommended size: 1200x630px. Max file size: 5MB.</div>
+                                <div id="imagePreview" class="mt-3 text-center">
+                                    <img id="previewImage" src="" class="img-fluid rounded d-none" style="max-height: 200px;">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Registration Tab -->
+                        <div class="tab-pane fade" id="registration" role="tabpanel">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="registrationRequired" name="registration_required">
+                                <label class="form-check-label" for="registrationRequired">Require registration</label>
+                            </div>
+                            <div id="registrationOptions" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="capacity" class="form-label">Capacity</label>
+                                            <input type="number" class="form-control" id="capacity" name="capacity" min="1">
+                                            <div class="form-text">Leave empty for unlimited attendees</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="registrationDeadline" class="form-label">Registration Deadline</label>
+                                            <input type="datetime-local" class="form-control" id="registrationDeadline" name="registration_deadline">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Who can register?</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="registration_type" id="regAll" value="all" checked>
+                                        <label class="form-check-label" for="regAll">All students</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="registration_type" id="regSelected" value="selected">
+                                        <label class="form-check-label" for="regSelected">Selected groups/classes</label>
+                                    </div>
+                                    <div id="registrationGroups" class="mt-2" style="display: none;">
+                                        <select class="form-select" multiple name="registration_groups[]">
+                                            <option value="class1">Class 1</option>
+                                            <option value="class2">Class 2</option>
+                                            <option value="class3">Class 3</option>
+                                            <option value="class4">Class 4</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-outline-secondary" id="saveDraftBtn">
+                            <i class="bi bi-file-earmark-text"></i> Save as Draft
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="savePublishBtn">
+                            <i class="bi bi-check-circle"></i> Publish Event
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<!-- FullCalendar CSS -->
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+<!-- FullCalendar JS -->
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+<!-- Date/Time Picker -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize the calendar
+    var calendarEl = document.getElementById('calendar');
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+        },
+        buttonText: {
+            today: 'Today',
+            month: 'Month',
+            week: 'Week',
+            day: 'Day',
+            list: 'List'
+        },
+        navLinks: true,
+        selectable: true,
+        selectMirror: true,
+        select: function(arg) {
+            // Open the event form with the selected date/time
+            openEventForm({
+                start: arg.start,
+                end: arg.end,
+                allDay: arg.allDay
+            });
+            calendar.unselect();
+        },
+        eventClick: function(arg) {
+            // Show event details when an event is clicked
+            showEventDetails(arg.event);
+        },
+        events: [
+            // Sample events - replace with real data from your backend
+            {
+                id: '1',
+                title: 'Parent-Teacher Meeting',
+                start: new Date(),
+                end: new Date(new Date().setHours(new Date().getHours() + 2)),
+                color: '#0d6efd',
+                extendedProps: {
+                    description: 'Quarterly parent-teacher meeting to discuss student progress.',
+                    location: 'School Auditorium',
+                    category: 'Meeting',
+                    image: 'https://via.placeholder.com/800x400?text=Parent+Teacher+Meeting'
+                }
+            },
+            {
+                id: '2',
+                title: 'Science Fair',
+                start: new Date(new Date().setDate(new Date().getDate() + 2)),
+                end: new Date(new Date().setDate(new Date().getDate() + 2)),
+                allDay: true,
+                color: '#198754',
+                extendedProps: {
+                    description: 'Annual science fair showcasing student projects.',
+                    location: 'School Gymnasium',
+                    category: 'Event',
+                    image: 'https://via.placeholder.com/800x400?text=Science+Fair'
+                }
+            }
+        ]
+    });
+    
+    calendar.render();
+    
+    // Handle view switching from dropdown
+    document.querySelectorAll('[data-view]').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+            e.preventDefault();
+            var view = this.getAttribute('data-view');
+            calendar.changeView(view);
+            document.querySelectorAll('[data-view]').forEach(function(item) {
+                item.classList.remove('active');
+            });
+            this.classList.add('active');
+            
+            // Update the dropdown button text
+            var viewNames = {
+                'dayGridDay': 'Day',
+                'timeGridWeek': 'Week',
+                'dayGridMonth': 'Month',
+                'listMonth': 'List'
+            };
+            document.querySelector('#calendarView i').nextSibling.textContent = ' ' + viewNames[view];
+        });
+    });
+    
+    // Initialize date/time pickers
+    flatpickr('#eventStartDate', {
+        enableTime: false,
+        dateFormat: 'Y-m-d',
+        onChange: function(selectedDates, dateStr, instance) {
+            // Update end date to be same as start date if it's before
+            var endDate = flatpickr('#eventEndDate');
+            if (endDate.selectedDates[0] < selectedDates[0]) {
+                endDate.setDate(selectedDates[0]);
+            }
+            endDate.set('minDate', dateStr);
+        }
+    });
+    
+    flatpickr('#eventEndDate', {
+        enableTime: false,
+        dateFormat: 'Y-m-d'
+    });
+    
+    flatpickr('#eventStartTime', {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: 'H:i',
+        time_24hr: true
+    });
+    
+    flatpickr('#eventEndTime', {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: 'H:i',
+        time_24hr: true
+    });
+    
+    // Handle all-day event toggle
+    document.getElementById('allDayEvent').addEventListener('change', function() {
+        var timeInputs = document.querySelectorAll('#eventStartTime, #eventEndTime');
+        timeInputs.forEach(function(input) {
+            input.disabled = this.checked;
+        }, this);
+    });
+    
+    // Handle recurring event toggle
+    document.getElementById('recurringEvent').addEventListener('change', function() {
+        document.getElementById('recurrenceSettings').style.display = this.checked ? 'block' : 'none';
+    });
+    
+    // Handle registration required toggle
+    document.getElementById('registrationRequired').addEventListener('change', function() {
+        document.getElementById('registrationOptions').style.display = this.checked ? 'block' : 'none';
+    });
+    
+    // Handle registration type toggle
+    document.querySelectorAll('input[name="registration_type"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            document.getElementById('registrationGroups').style.display = 
+                this.value === 'selected' ? 'block' : 'none';
+        });
+    });
+    
+    // Handle image preview
+    document.getElementById('eventImage').addEventListener('change', function(e) {
+        var file = e.target.files[0];
+        if (file) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = document.getElementById('previewImage');
+                img.src = e.target.result;
+                img.classList.remove('d-none');
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Handle form submission
+    document.getElementById('eventForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        // Here you would typically send the form data to your server
+        console.log('Form submitted', new FormData(this));
+        // For now, just close the modal
+        var modal = bootstrap.Modal.getInstance(document.getElementById('eventFormModal'));
+        modal.hide();
+        // Show success message
+        alert('Event saved successfully!');
+        // Refresh the calendar
+        calendar.refetchEvents();
+    });
+    
+    // Handle save as draft
+    document.getElementById('saveDraftBtn').addEventListener('click', function() {
+        // Here you would typically save as draft
+        console.log('Save as draft');
+        // For now, just submit the form
+        document.getElementById('eventForm').submit();
+    });
+    
+    // Function to open event form with data
+    window.openEventForm = function(eventData) {
+        var modal = new bootstrap.Modal(document.getElementById('eventFormModal'));
+        var form = document.getElementById('eventForm');
+        
+        // Reset form
+        form.reset();
+        document.getElementById('eventFormTitle').textContent = 'Create New Event';
+        document.getElementById('eventId').value = '';
+        document.getElementById('previewImage').classList.add('d-none');
+        
+        // If event data is provided, populate the form
+        if (eventData) {
+            var startDate = eventData.start;
+            var endDate = eventData.end || new Date(startDate.getTime() + 60 * 60 * 1000); // Default to 1 hour later
+            
+            document.getElementById('eventStartDate')._flatpickr.setDate(startDate);
+            document.getElementById('eventStartTime')._flatpickr.setDate(startDate);
+            document.getElementById('eventEndDate')._flatpickr.setDate(endDate);
+            document.getElementById('eventEndTime')._flatpickr.setDate(endDate);
+            
+            if (eventData.allDay) {
+                document.getElementById('allDayEvent').checked = true;
+                var timeInputs = document.querySelectorAll('#eventStartTime, #eventEndTime');
+                timeInputs.forEach(function(input) {
+                    input.disabled = true;
+                });
+            }
+        }
+        
+        modal.show();
+    };
+    
+    // Function to show event details
+    window.showEventDetails = function(event) {
+        var modal = new bootstrap.Modal(document.getElementById('eventDetailsModal'));
+        var content = document.getElementById('eventDetailsContent');
+        var editBtn = document.getElementById('editEventBtn');
+        
+        // Format date and time
+        var start = event.start;
+        var end = event.end || start;
+        var startStr = start.toLocaleDateString() + (event.allDay ? '' : ' ' + start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+        var endStr = end.toLocaleDateString() + (event.allDay ? '' : ' ' + end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+        
+        // Create HTML content
+        var html = `
+            <div class="text-center mb-3">
+                <img src="${event.extendedProps.image || 'https://via.placeholder.com/800x400?text=No+Image'}" 
+                     class="img-fluid rounded" 
+                     style="max-height: 200px;"
+                     alt="${event.title}">
+            </div>
+            <h4>${event.title}</h4>
+            <p class="text-muted">
+                <i class="bi ${event.allDay ? 'bi-calendar-check' : 'bi-calendar-event'}"></i> 
+                ${startStr} ${!event.allDay ? ' - ' + endStr : ''}
+                ${event.allDay ? ' (All Day)' : ''}
+            </p>
+            ${event.extendedProps.location ? `
+                <p class="text-muted">
+                    <i class="bi bi-geo-alt"></i> ${event.extendedProps.location}
+                </p>
+            ` : ''}
+            ${event.extendedProps.description ? `
+                <div class="mb-3">
+                    <h6>Description</h6>
+                    <p>${event.extendedProps.description}</p>
+                </div>
+            ` : ''}
+            <div class="d-flex justify-content-between align-items-center mt-4">
+                <span class="badge bg-primary">${event.extendedProps.category || 'Event'}</span>
+                <small class="text-muted">Created by: ${event.extendedProps.createdBy || 'You'}</small>
+            </div>
+        `;
+        
+        content.innerHTML = html;
+        
+        // Set up edit button
+        editBtn.href = `#`;
+        editBtn.onclick = function(e) {
+            e.preventDefault();
+            modal.hide();
+            // Here you would typically load the event data into the form
+            // For now, we'll just open the form
+            openEventForm({
+                id: event.id,
+                title: event.title,
+                start: event.start,
+                end: event.end,
+                allDay: event.allDay,
+                extendedProps: event.extendedProps
+            });
+        };
+        
+        modal.show();
+    };
+    
+    // Handle create event button
+    document.querySelector('[data-bs-target="#createEventModal"]').addEventListener('click', function() {
+        var modal = new bootstrap.Modal(document.getElementById('eventFormModal'));
+        document.getElementById('eventForm').reset();
+        document.getElementById('eventFormTitle').textContent = 'Create New Event';
+        modal.show();
+    });
+});
+</script>
+
+<style>
+/* Custom styles for the calendar */
+#calendar {
+    min-height: 600px;
+    padding: 1rem;
+}
+
+.fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5em;
+}
+
+.fc .fc-toolbar-title {
+    font-size: 1.5em;
+    margin: 0;
+}
+
+.fc .fc-button {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    color: #212529;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    border-radius: 0.25rem;
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active, 
+.fc .fc-button-primary:not(:disabled):active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.fc .fc-button-primary:not(:disabled):focus, 
+.fc .fc-button-primary:not(:disabled).fc-button-focus {
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+.fc-event {
+    cursor: pointer;
+    border: none;
+    padding: 2px 5px;
+    font-size: 0.85em;
+    border-radius: 3px;
+}
+
+.fc-daygrid-event-dot {
+    margin-right: 4px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 767.98px) {
+    .fc .fc-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .fc .fc-toolbar-chunk {
+        margin-bottom: 0.5em;
+    }
+}
+</style>
+{% endblock %}

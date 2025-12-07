@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Teacher Dashboard</h1>
+    <div>
+        <form method="get" class="d-inline me-2">
+            <div class="input-group">
+                <select name="school_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Schools</option>
+                    {% for school in all_schools %}
+                        <option value="{{ school.id }}" {% if selected_school_id == school.id %}selected{% endif %}>
+                            {{ school.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+        <a href="{{ url_for('main.create_event') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Create Event
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Upcoming Events</h5>
+    </div>
+    <div class="card-body">
+        {% if events %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>School</th>
+                            <th>Date & Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('main.view_event', event_id=event.id) }}">
+                                        {{ event.title }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ event.school.name }}</span>
+                                </td>
+                                <td>{{ event.date.strftime('%B %d, %Y at %I:%M %p') }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('main.view_event', event_id=event.id) }}" 
+                                           class="btn btn-outline-primary"
+                                           title="View">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('main.edit_event', event_id=event.id) }}" 
+                                           class="btn btn-outline-secondary"
+                                           title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" 
+                                                class="btn btn-outline-info" 
+                                                title="Manage Media & Links"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#eventMediaModal{{ event.id }}">
+                                            <i class="bi bi-images"></i>
+                                        </button>
+                                        <form action="{{ url_for('main.delete_event', event_id=event.id) }}" 
+                                              method="POST" 
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to delete this event?');">
+                                            <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <!-- Event Media & Links Modal -->
+                                    <div class="modal fade" id="eventMediaModal{{ event.id }}" tabindex="-1" aria-labelledby="eventMediaModalLabel{{ event.id }}" aria-hidden="true">
+                                        <div class="modal-dialog modal-lg">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="eventMediaModalLabel{{ event.id }}">Manage Event: {{ event.title }}</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <!-- Image Upload Section -->
+                                                    <div class="mb-4">
+                                                        <h6>Event Images</h6>
+                                                        <div class="row g-2" id="eventImages{{ event.id }}">
+                                                            {% if event.images %}
+                                                                {% for image in event.images %}
+                                                                    <div class="col-md-4">
+                                                                        <div class="card">
+                                                                            <img src="{{ url_for('static', filename='uploads/events/' + image) }}" class="card-img-top" alt="Event Image">
+                                                                            <div class="card-body p-2">
+                                                                                <button class="btn btn-sm btn-danger w-100 delete-image" data-event-id="{{ event.id }}" data-filename="{{ image }}">
+                                                                                    <i class="bi bi-trash"></i> Delete
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            {% endif %}
+                                                        </div>
+                                                        <form id="uploadForm{{ event.id }}" class="mt-2" enctype="multipart/form-data">
+                                                            <input type="hidden" name="event_id" value="{{ event.id }}">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" name="event_image" accept="image/*" id="fileInput{{ event.id }}">
+                                                                <button class="btn btn-primary" type="submit">
+                                                                    <i class="bi bi-upload"></i> Upload
+                                                                </button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+
+                                                    <!-- Registration Links Section -->
+                                                    <div class="mb-4">
+                                                        <h6>Registration & Payment Links</h6>
+                                                        <div id="registrationLinks{{ event.id }}">
+                                                            {% if event.registration_links %}
+                                                                {% for link in event.registration_links %}
+                                                                    <div class="input-group mb-2">
+                                                                        <input type="text" class="form-control" value="{{ link }}" readonly>
+                                                                        <button class="btn btn-outline-secondary copy-link" type="button" data-link="{{ link }}">
+                                                                            <i class="bi bi-clipboard"></i>
+                                                                        </button>
+                                                                        <button class="btn btn-outline-danger delete-link" type="button" data-event-id="{{ event.id }}" data-link="{{ link }}">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            {% endif %}
+                                                        </div>
+                                                        <div class="input-group mt-2">
+                                                            <input type="text" class="form-control" id="newLink{{ event.id }}" placeholder="https://example.com/register">
+                                                            <button class="btn btn-primary add-link" type="button" data-event-id="{{ event.id }}">
+                                                                <i class="bi bi-plus-lg"></i> Add Link
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Documents Section -->
+                                                    <div>
+                                                        <h6>Event Documents</h6>
+                                                        <div id="eventDocuments{{ event.id }}" class="mb-2">
+                                                            {% if event.documents %}
+                                                                {% for doc in event.documents %}
+                                                                    <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                                                                        <a href="{{ url_for('static', filename='uploads/documents/' + doc) }}" target="_blank">
+                                                                            <i class="bi bi-file-earmark-text"></i> {{ doc }}
+                                                                        </a>
+                                                                        <button class="btn btn-sm btn-outline-danger delete-document" data-event-id="{{ event.id }}" data-filename="{{ doc }}">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            {% endif %}
+                                                        </div>
+                                                        <form id="documentForm{{ event.id }}" enctype="multipart/form-data">
+                                                            <input type="hidden" name="event_id" value="{{ event.id }}">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" name="event_document" id="documentInput{{ event.id }}">
+                                                                <button class="btn btn-primary" type="submit">
+                                                                    <i class="bi bi-upload"></i> Upload Document
+                                                                </button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                No events found. <a href="{{ url_for('main.create_event') }}">Create your first event</a>.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Handle image upload
+    document.querySelectorAll('[id^="uploadForm"]').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const eventId = this.querySelector('input[name="event_id"]').value;
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/upload-event-image', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    // Add new image to the gallery
+                    const imageContainer = document.querySelector(`#eventImages${eventId}`);
+                    const newImage = `
+                        <div class="col-md-4">
+                            <div class="card">
+                                <img src="${result.filepath}" class="card-img-top" alt="Event Image">
+                                <div class="card-body p-2">
+                                    <button class="btn btn-sm btn-danger w-100 delete-image" data-event-id="${eventId}" data-filename="${result.filename}">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>`;
+                    imageContainer.insertAdjacentHTML('beforeend', newImage);
+                    this.reset();
+                    showAlert('Image uploaded successfully!', 'success');
+                } else {
+                    showAlert(result.message || 'Error uploading image', 'danger');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('An error occurred while uploading the image', 'danger');
+            }
+        });
+    });
+
+    // Handle document upload
+    document.querySelectorAll('[id^="documentForm"]').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const eventId = this.querySelector('input[name="event_id"]').value;
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/upload-event-document', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    // Add new document to the list
+                    const docContainer = document.querySelector(`#eventDocuments${eventId}`);
+                    const newDoc = `
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                            <a href="${result.filepath}" target="_blank">
+                                <i class="bi bi-file-earmark-text"></i> ${result.filename}
+                            </a>
+                            <button class="btn btn-sm btn-outline-danger delete-document" data-event-id="${eventId}" data-filename="${result.filename}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>`;
+                    docContainer.insertAdjacentHTML('beforeend', newDoc);
+                    this.reset();
+                    showAlert('Document uploaded successfully!', 'success');
+                } else {
+                    showAlert(result.message || 'Error uploading document', 'danger');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('An error occurred while uploading the document', 'danger');
+            }
+        });
+    });
+
+    // Handle adding registration links
+    document.querySelectorAll('.add-link').forEach(button => {
+        button.addEventListener('click', async function() {
+            const eventId = this.dataset.eventId;
+            const linkInput = document.querySelector(`#newLink${eventId}`);
+            const link = linkInput.value.trim();
+            
+            if (!link) {
+                showAlert('Please enter a valid URL', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/add-registration-link', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        event_id: eventId,
+                        link: link
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    // Add new link to the list
+                    const linkContainer = document.querySelector(`#registrationLinks${eventId}`);
+                    const newLink = `
+                        <div class="input-group mb-2">
+                            <input type="text" class="form-control" value="${link}" readonly>
+                            <button class="btn btn-outline-secondary copy-link" type="button" data-link="${link}">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                            <button class="btn btn-outline-danger delete-link" type="button" data-event-id="${eventId}" data-link="${link}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>`;
+                    linkContainer.insertAdjacentHTML('beforeend', newLink);
+                    linkInput.value = '';
+                    showAlert('Link added successfully!', 'success');
+                } else {
+                    showAlert(result.message || 'Error adding link', 'danger');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('An error occurred while adding the link', 'danger');
+            }
+        });
+    });
+
+    // Handle deleting images
+    document.addEventListener('click', async function(e) {
+        if (e.target.closest('.delete-image')) {
+            const button = e.target.closest('.delete-image');
+            const eventId = button.dataset.eventId;
+            const filename = button.dataset.filename;
+            
+            if (confirm('Are you sure you want to delete this image?')) {
+                try {
+                    const response = await fetch('/delete-event-image', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            event_id: eventId,
+                            filename: filename
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        button.closest('.col-md-4').remove();
+                        showAlert('Image deleted successfully!', 'success');
+                    } else {
+                        showAlert(result.message || 'Error deleting image', 'danger');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showAlert('An error occurred while deleting the image', 'danger');
+                }
+            }
+        }
+        
+        // Handle deleting documents
+        if (e.target.closest('.delete-document')) {
+            const button = e.target.closest('.delete-document');
+            const eventId = button.dataset.eventId;
+            const filename = button.dataset.filename;
+            
+            if (confirm('Are you sure you want to delete this document?')) {
+                try {
+                    const response = await fetch('/delete-event-document', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            event_id: eventId,
+                            filename: filename
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        button.closest('.d-flex').remove();
+                        showAlert('Document deleted successfully!', 'success');
+                    } else {
+                        showAlert(result.message || 'Error deleting document', 'danger');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showAlert('An error occurred while deleting the document', 'danger');
+                }
+            }
+        }
+        
+        // Handle deleting links
+        if (e.target.closest('.delete-link')) {
+            const button = e.target.closest('.delete-link');
+            const eventId = button.dataset.eventId;
+            const link = button.dataset.link;
+            
+            if (confirm('Are you sure you want to delete this link?')) {
+                try {
+                    const response = await fetch('/delete-registration-link', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            event_id: eventId,
+                            link: link
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        button.closest('.input-group').remove();
+                        showAlert('Link deleted successfully!', 'success');
+                    } else {
+                        showAlert(result.message || 'Error deleting link', 'danger');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showAlert('An error occurred while deleting the link', 'danger');
+                }
+            }
+        }
+        
+        // Handle copying links to clipboard
+        if (e.target.closest('.copy-link')) {
+            const button = e.target.closest('.copy-link');
+            const link = button.dataset.link;
+            
+            navigator.clipboard.writeText(link).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="bi bi-check"></i> Copied!';
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                }, 2000);
+            });
+        }
+    });
+    
+    // Utility function to show alerts
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+        alertDiv.role = 'alert';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}
